@@ -142,19 +142,6 @@ A more specific override for dark forests that builds on the forest theme. Becau
 Since only `tunnel_facade_block`, `support_pillar_block`, `lighting_block`, and `lighting_attachment` are specified, the remaining settings (like `terrain_fill_block`) fall through to the forest theme (which matches via `#minecraft:is_forest`), and anything not in the forest theme falls through to the built-in defaults.
 
 
-### Disabling Structure Targeting
-
-To disable station placement at villages (tracks will just go straight without seeking out structures):
-
-`data/my_pack/railwaysuntold/biome_settings/no_villages.json`
-```json
-{
-  "biome_filter": [],
-  "priority": 1,
-  "structure_target_tags": []
-}
-```
-
 ### Adding Modded Structure Avoidance
 
 To make tracks ignore structures from a specific mod:
