@@ -141,42 +141,6 @@ A more specific override for dark forests that builds on the forest theme. Becau
 
 Since only `tunnel_facade_block`, `support_pillar_block`, `lighting_block`, and `lighting_attachment` are specified, the remaining settings (like `terrain_fill_block`) fall through to the forest theme (which matches via `#minecraft:is_forest`), and anything not in the forest theme falls through to the built-in defaults.
 
-### Nether Theme
-
-Crimson tracks and blackstone tunnels for nether biomes:
-
-`data/my_pack/railwaysuntold/biome_settings/nether_theme.json`
-```json
-{
-  "biome_filter": ["#minecraft:is_nether"],
-  "priority": 10,
-  "tunnel_facade_block": "minecraft:polished_blackstone_bricks",
-  "support_pillar_block": "minecraft:polished_blackstone_wall",
-  "terrain_fill_block": "minecraft:soul_sand",
-  "terrain_fill_base_block": "minecraft:blackstone",
-  "lighting_block": "minecraft:soul_wall_torch",
-  "track_material": "crimson"
-}
-```
-
-> **Note:** Non-default track materials require the [Steam 'n' Rails](https://modrinth.com/mod/create-steam-n-rails) mod.
-
-### Changing the Global Defaults
-
-To change the defaults for all biomes without targeting a specific one, use an empty `biome_filter` with a priority higher than `0` (the built-in default's priority):
-
-`data/my_pack/railwaysuntold/biome_settings/my_defaults.json`
-```json
-{
-  "biome_filter": [],
-  "priority": 1,
-  "tunnel_facade_block": "minecraft:stone_bricks",
-  "support_pillar_block": "minecraft:stone_brick_wall",
-  "lighting_block": "minecraft:lantern"
-}
-```
-
-This overrides the built-in defaults globally, while still allowing biome-specific entries (at priority 10+) to take precedence.
 
 ### Disabling Structure Targeting
 
