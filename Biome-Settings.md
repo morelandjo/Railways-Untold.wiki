@@ -52,7 +52,6 @@ All fields except `biome_filter` are optional. Only include the settings you wan
   "lighting_block": "minecraft:wall_torch",
   "lighting_attachment": 1,
   "track_material": "andesite",
-  "track_gauge": "standard",
   "structure_target_tags": ["minecraft:village"],
   "structure_avoidance_blacklist": ["wythers:"],
   "structure_underground_list": ["minecraft:buried_treasures"]
@@ -199,7 +198,6 @@ For reference, these are the built-in default values that ship with the mod:
   "lighting_block": "minecraft:wall_torch",
   "lighting_attachment": 1,
   "track_material": "andesite",
-  "track_gauge": "standard",
   "structure_target_tags": ["minecraft:village"],
   "structure_avoidance_blacklist": ["wythers:"],
   "structure_underground_list": [
