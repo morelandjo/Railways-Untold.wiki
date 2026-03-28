@@ -143,7 +143,7 @@ Since only `tunnel_facade_block`, `support_pillar_block`, `lighting_block`, and 
 
 ### Adding Modded Structure Avoidance
 
-To make tracks ignore structures from a specific mod:
+To make tracks ignore structures from a specific mod (meaning, these structures will not be avoided):
 
 `data/my_pack/railwaysuntold/biome_settings/ignore_mod_structures.json`
 ```json
