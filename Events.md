@@ -77,15 +77,27 @@ my_events/
 
 Event schematics must meet these validation requirements:
 
-- **Edge-to-edge track**: The schematic must contain Create track blocks on exactly two opposite edges (entry and exit)
-- **Flat track**: All track blocks must be at the same Y level within the schematic
+- **Edge-to-edge track** or **dead-end track**: The schematic must contain Create track blocks on two opposite edges (entry and exit), OR track blocks on one edge and a Dead End marker block on the opposite edge
+- **Flat track**: All track and dead end blocks must be at the same Y level within the schematic
 - **Straight alignment**: Track must run in a straight line from one edge to the opposite edge
 
 The mod automatically detects the track direction (North/South or East/West) and rotates the schematic to align with the current track expansion direction.
 
+### Dead-End Events
+
+A schematic can use the `railwaysuntold:dead_end` marker block on one edge instead of a track block. This creates a **dead-end event** — when placed, track connects from the entry edge to the dead end position, and the expansion head is terminated (no further track is generated from that head).
+
+The Dead End block is a marker only. It is not placed in the world — it is skipped during schematic placement, just like `structure_void`. It exists so that schematic builders can visually mark where the track should terminate.
+
+To create a dead-end schematic:
+1. Place Create track block(s) on one edge of your structure
+2. Place the Dead End block on the opposite edge, at the same Y level and same perpendicular offset as the track
+3. Build your structure around/between them
+4. Save as `.nbt`
+
 ### Creating Event Schematics
 
-1. Build your event structure in-game with Create tracks running through it edge-to-edge
+1. Build your event structure in-game with Create tracks running through it edge-to-edge (or edge-to-dead-end)
 2. Use a schematic tool (like Create's Schematic and Quill) to save the structure as a `.nbt` file
 3. Place the `.nbt` file in your data pack's `structure/` directory
 
