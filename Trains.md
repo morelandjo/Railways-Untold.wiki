@@ -1,10 +1,10 @@
 # Trains
 
-Railways Untold places a starting train on the generated track when a world is first loaded. The train design is defined via a data pack, allowing you to replace the default train with your own custom Create train schematic.
+Railways Untold places a starting train on the generated track when a world is first loaded. Train designs are defined via data packs, allowing you to add custom Create train schematics. Multiple train definitions can coexist, with weighted random selection and biome filtering determining which train spawns.
 
 ## How It Works
 
-The mod loads train definitions from data packs at startup and on `/reload`. When the starting train needs to be placed, the mod uses the active train definition's schematic. Only one train definition is active at a time — if multiple are defined, the first one alphabetically (by `namespace:path`) is used.
+The mod loads train definitions from data packs at startup and on `/reload`. When the starting train needs to be placed, the mod selects a train using weighted random selection filtered by the biome at the placement position. If multiple train definitions are valid for the biome, one is chosen randomly based on their weights. The random selection is seeded from the world seed, so the same world seed always produces the same train choice.
 
 ## Config Settings
 
@@ -48,7 +48,10 @@ my_train/
 ```json
 {
   "schematic": "my_train:trains/custom_train",
-  "front_facing": "auto"
+  "front_facing": "auto",
+  "weight": 10,
+  "biome_whitelist": [],
+  "biome_blacklist": []
 }
 ```
 
@@ -58,6 +61,9 @@ my_train/
 |---|---|---|---|---|
 | `schematic` | string | **Yes** | — | Resource location of the `.nbt` schematic. Resolves to `data/<namespace>/structure/<path>.nbt`. For example, `"my_train:trains/custom_train"` loads `data/my_train/structure/trains/custom_train.nbt`. |
 | `front_facing` | string | No | `"auto"` | Which direction the front of the train faces in the schematic. See Front Facing Detection below. |
+| `weight` | integer | No | `10` | Relative weight for random selection. Higher weight = more likely to be chosen. A train with weight 20 is twice as likely as one with weight 10. |
+| `biome_whitelist` | string[] | No | `[]` | If non-empty, this train is only eligible in these biomes. Accepts biome IDs (e.g. `"minecraft:plains"`) or biome tags prefixed with `#` (e.g. `"#minecraft:is_forest"`). |
+| `biome_blacklist` | string[] | No | `[]` | This train is excluded from these biomes. Same format as whitelist. Blacklist is checked after whitelist. |
 
 ### Front Facing Values
 
@@ -110,61 +116,89 @@ The mod ships with a built-in default train definition:
 }
 ```
 
-This uses the bundled `train.nbt` schematic. To replace it, create a data pack with your own train definition. Since only one train is active (first alphabetically), you can either:
+This uses the bundled `train.nbt` schematic with the default weight of 10 and no biome restrictions. To add additional trains, simply create a data pack with more train definitions — they will all participate in weighted random selection.
 
-- **Override** the default by using the same path: `data/railwaysuntold/railwaysuntold/trains/default_train.json`
-- **Add** your own with a namespace that sorts before `railwaysuntold` (e.g., `aaa_my_pack`)
+## Weighted Random Selection
+
+When the starting train is placed, the mod:
+
+1. Collects all valid train definitions from all data packs
+2. Filters out trains whose biome whitelist/blacklist excludes the placement biome
+3. Selects one train from the remaining candidates using weighted random selection
+4. If no candidates match, falls back to the built-in default `train.nbt`
+
+The selection uses the world seed as the random seed, so the same world seed always produces the same train.
+
+### Weight Examples
+
+| Train A Weight | Train B Weight | Train A Chance | Train B Chance |
+|---|---|---|---|
+| 10 | 10 | 50% | 50% |
+| 20 | 10 | 67% | 33% |
+| 1 | 99 | 1% | 99% |
 
 ## Examples
 
-### Custom Steam Locomotive
+### Multiple Train Variants
 
-Replace the default train with your own steam locomotive:
+Add several trains that spawn with equal probability:
 
-`data/my_train/railwaysuntold/trains/steam_locomotive.json`
+`data/my_trains/railwaysuntold/trains/steam_locomotive.json`
 ```json
 {
-  "schematic": "my_train:trains/steam_locomotive",
-  "front_facing": "auto"
+  "schematic": "my_trains:trains/steam_locomotive",
+  "front_facing": "auto",
+  "weight": 10
 }
 ```
 
-### Train with Explicit Facing
-
-If auto-detection gets the front wrong (e.g., the train has no smokestack):
-
-`data/my_train/railwaysuntold/trains/diesel_engine.json`
+`data/my_trains/railwaysuntold/trains/diesel_engine.json`
 ```json
 {
-  "schematic": "my_train:trains/diesel_engine",
-  "front_facing": "north"
+  "schematic": "my_trains:trains/diesel_engine",
+  "front_facing": "north",
+  "weight": 10
 }
 ```
 
-### Overriding the Default
+### Biome-Specific Trains
 
-To replace the built-in train without worrying about alphabetical sorting:
+A snow train that only spawns in snowy biomes:
 
-`data/my_train/railwaysuntold/trains/default_train.json`
+`data/my_trains/railwaysuntold/trains/snow_train.json`
 ```json
 {
-  "schematic": "my_train:trains/my_custom_train",
-  "front_facing": "auto"
+  "schematic": "my_trains:trains/snow_train",
+  "front_facing": "auto",
+  "weight": 10,
+  "biome_whitelist": ["#minecraft:is_overworld", "#c:is_snowy"]
 }
 ```
 
-Using the exact same path (`railwaysuntold/trains/default_train.json`) with a different namespace causes Minecraft's data pack system to merge them, with the higher-priority data pack winning.
+A desert cargo train excluded from cold biomes:
 
-## Which Train Is Active?
+`data/my_trains/railwaysuntold/trains/desert_cargo.json`
+```json
+{
+  "schematic": "my_trains:trains/desert_cargo",
+  "front_facing": "auto",
+  "weight": 5,
+  "biome_blacklist": ["#c:is_snowy", "#c:is_cold/overworld"]
+}
+```
 
-If multiple train definitions exist across data packs, the mod selects one deterministically:
+### Rare Train
 
-1. All valid train JSONs are collected from all data packs
-2. They are sorted alphabetically by their full resource location (`namespace:path`)
-3. Each is loaded and validated in order
-4. The **first valid** definition becomes the active train
+A special train that spawns rarely (1 in 11 chance alongside the default):
 
-To ensure your train is selected, you can either override the default path or use a namespace that sorts first alphabetically.
+`data/my_trains/railwaysuntold/trains/golden_express.json`
+```json
+{
+  "schematic": "my_trains:trains/golden_express",
+  "front_facing": "auto",
+  "weight": 1
+}
+```
 
 ## Reloading
 
