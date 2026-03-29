@@ -77,8 +77,8 @@ my_events/
 
 Event schematics must meet these validation requirements:
 
-- **Edge-to-edge track** or **dead-end track**: The schematic must contain Create track blocks on two opposite edges (entry and exit), OR track blocks on one edge and a Dead End marker block on the opposite edge
-- **Flat track**: All track and dead end blocks must be at the same Y level within the schematic
+- **Edge-to-edge track**, **dead-end track**, or **start track**: The schematic must contain Create track blocks on two opposite edges (entry and exit), OR track blocks on one edge and a Dead End or Start marker block on the opposite edge
+- **Flat track**: All track, dead end, and start blocks must be at the same Y level within the schematic
 - **Straight alignment**: Track must run in a straight line from one edge to the opposite edge
 
 The mod automatically detects the track direction (North/South or East/West) and rotates the schematic to align with the current track expansion direction.
@@ -95,9 +95,24 @@ To create a dead-end schematic:
 3. Build your structure around/between them
 4. Save as `.nbt`
 
+### Start Events
+
+A schematic can use the `railwaysuntold:start` marker block on one edge instead of a track block. This creates a **start event** — when placed, track connects from the entry edge to the start position, the current expansion head is terminated, and a **new expansion head** is spawned at the start block's position.
+
+The Start block is **directional** — it has a facing direction (shown by a black arrow on top). The new head will expand in whichever direction the arrow points. Place the block facing the direction you want the new track to generate.
+
+The Start block is a marker only. It is not placed in the world — it is replaced with track during schematic placement.
+
+To create a start schematic:
+1. Place Create track block(s) on one edge of your structure
+2. Place the Start block on the opposite edge, at the same Y level and same perpendicular offset as the track
+3. Rotate the Start block so the arrow points in the desired new head direction
+4. Build your structure around/between them
+5. Save as `.nbt`
+
 ### Creating Event Schematics
 
-1. Build your event structure in-game with Create tracks running through it edge-to-edge (or edge-to-dead-end)
+1. Build your event structure in-game with Create tracks running through it edge-to-edge (or edge-to-dead-end, or edge-to-start)
 2. Use a schematic tool (like Create's Schematic and Quill) to save the structure as a `.nbt` file
 3. Place the `.nbt` file in your data pack's `structure/` directory
 
