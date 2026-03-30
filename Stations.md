@@ -8,7 +8,8 @@ The mod loads station definitions from data packs at startup and on `/reload`. W
 
 1. Collects all loaded station definitions
 2. Filters by the **biome** at the placement position (whitelist/blacklist)
-3. Selects one station using **weighted random** selection
+3. Filters by **appearance limits** — excludes stations that have reached their `max_appearances`
+4. Selects one station using **weighted random** selection
 4. Validates the schematic and places it with proper track alignment
 
 If no data pack stations match the biome, the built-in default station is used as a fallback.
@@ -79,6 +80,7 @@ my_stations/
 | `foundation_block` | string | No | *(global config)* | Block used for the station foundation when placed above air. If omitted, uses the global `stationFoundationBlock` config value. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the station can **only** be placed in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes. |
 | `biome_blacklist` | string array | No | `[]` | The station will **never** be placed in these biomes. Applied after the whitelist. |
+| `max_appearances` | integer | No | *(unlimited)* | Maximum number of times this station can be placed in a world. Once reached, the station is excluded from selection. Omit or set to `-1` for unlimited. |
 | `loot` | object | No | *(none)* | Loot table configuration for containers in this station's schematic. See [Loot Tables](#loot-tables) below. |
 
 ## Schematic Requirements
@@ -146,6 +148,21 @@ A large, ornate station that can appear anywhere but is rare:
   "weight": 3,
   "biome_whitelist": [],
   "biome_blacklist": ["#minecraft:is_ocean", "#minecraft:is_nether"]
+}
+```
+
+### Unique Grand Station
+
+A grand station that can only appear once in the entire world:
+
+`data/my_stations/railwaysuntold/stations/grand_central.json`
+```json
+{
+  "schematic": "my_stations:stations/grand_central",
+  "weight": 5,
+  "max_appearances": 1,
+  "biome_whitelist": [],
+  "biome_blacklist": ["#minecraft:is_ocean"]
 }
 ```
 
