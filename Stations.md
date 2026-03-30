@@ -63,7 +63,10 @@ my_stations/
   "weight": 10,
   "foundation_block": "minecraft:cut_sandstone",
   "biome_whitelist": ["minecraft:desert"],
-  "biome_blacklist": []
+  "biome_blacklist": [],
+  "loot": {
+    "default": "my_stations:stations/station_supplies"
+  }
 }
 ```
 
@@ -76,6 +79,7 @@ my_stations/
 | `foundation_block` | string | No | *(global config)* | Block used for the station foundation when placed above air. If omitted, uses the global `stationFoundationBlock` config value. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the station can **only** be placed in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes. |
 | `biome_blacklist` | string array | No | `[]` | The station will **never** be placed in these biomes. Applied after the whitelist. |
+| `loot` | object | No | *(none)* | Loot table configuration for containers in this station's schematic. See [Loot Tables](#loot-tables) below. |
 
 ## Schematic Requirements
 
@@ -173,6 +177,26 @@ The same station design is used for all evaluation and placement within a single
 ### At Spawn
 
 When `stationAtStart` is enabled, the starting station is selected randomly from all definitions that match the spawn position's biome.
+
+## Loot Tables
+
+You can assign loot tables to containers (chests, barrels, etc.) in station schematics. The loot system works identically to event loot tables — see the [Events documentation](Events.md#loot-tables) for full details on the `loot` configuration format, container tagging, and resolution order.
+
+### Example: Station with Loot
+
+```json
+{
+  "schematic": "my_stations:stations/trading_post",
+  "weight": 10,
+  "loot": {
+    "by_tag": {
+      "merchant_goods": "my_stations:loot/merchant_inventory",
+      "storage": "my_stations:loot/station_storage"
+    },
+    "default": "my_stations:loot/basic_supplies"
+  }
+}
+```
 
 ## Reloading
 
