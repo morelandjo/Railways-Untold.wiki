@@ -8,9 +8,10 @@ The mod loads event definitions from data packs at startup and on `/reload`. Dur
 
 1. Collects all loaded event definitions
 2. Filters by the **biome** at the current track position (whitelist/blacklist)
-3. Selects one event using **weighted random** selection
-4. Validates the terrain (ground level must be within 5 blocks of track height)
-5. Places the schematic, connecting it inline with the track
+3. Filters by **triggers** — optional prerequisites that must all be met (see [Triggers](#triggers))
+4. Selects one event using **weighted random** selection
+5. Validates the terrain (ground level must be within 5 blocks of track height)
+6. Places the schematic, connecting it inline with the track
 
 ## Config Settings
 
@@ -61,6 +62,10 @@ my_events/
   "weight": 10,
   "biome_whitelist": [],
   "biome_blacklist": [],
+  "triggers": [
+    { "type": "advancement", "advancement": "minecraft:story/mine_diamond" },
+    { "type": "difficulty", "min_level": 2 }
+  ],
   "loot": {
     "default": "my_events:events/common_loot",
     "by_type": {
@@ -83,6 +88,7 @@ my_events/
 | `weight` | integer | No | `10` | Relative weight for random selection. Higher values mean the event is chosen more often compared to other events. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the event can **only** appear in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes are allowed. |
 | `biome_blacklist` | string array | No | `[]` | The event will **never** appear in these biomes. Applied after the whitelist. Same syntax as whitelist. |
+| `triggers` | array | No | `[]` | List of prerequisite conditions that must **all** be met for this event to be eligible. See [Triggers](#triggers) below. |
 | `loot` | object | No | *(none)* | Loot table configuration for containers in this event's schematic. See [Loot Tables](#loot-tables) below. |
 
 ## Schematic Requirements
@@ -174,6 +180,100 @@ Weight controls relative frequency. With these two events, the common one appear
 ```json
 { "schematic": "my_events:events/collapsed_tunnel", "weight": 10 }
 ```
+
+### Progression-Gated Bandit Camp
+
+A bandit camp that only appears on Normal+ difficulty after the player has iron tools, and only far from spawn:
+
+`data/my_events/railwaysuntold/events/bandit_camp.json`
+```json
+{
+  "schematic": "my_events:events/bandit_camp",
+  "weight": 5,
+  "biome_blacklist": ["#minecraft:is_ocean"],
+  "triggers": [
+    { "type": "difficulty", "min_level": 2 },
+    { "type": "advancement", "advancement": "minecraft:story/iron_tools" },
+    { "type": "distance_from_spawn", "min_distance": 2000 }
+  ],
+  "loot": {
+    "default": "my_events:events/bandit_loot"
+  }
+}
+```
+
+## Triggers
+
+Triggers are optional prerequisites that gate an event behind world state or player progression. When multiple triggers are specified, **all** must pass (AND logic). If no triggers are specified, the event is always eligible (subject to biome filtering and placement guards).
+
+Player-specific triggers (advancement, item_in_inventory) check the **nearest online player** to the expansion head position, since track generation is triggered by player proximity.
+
+### Trigger Types
+
+Each trigger is a JSON object with a `"type"` field and type-specific parameters:
+
+#### Player Triggers
+
+| Type | Fields | Description |
+|---|---|---|
+| `advancement` | `"advancement"`: resource location | The nearest player has completed this advancement. Example: `"minecraft:story/mine_diamond"` |
+| `item_in_inventory` | `"item"`: resource location | The nearest player has this item in their inventory. Example: `"minecraft:diamond_pickaxe"` |
+
+#### World State Triggers
+
+| Type | Fields | Description |
+|---|---|---|
+| `game_time` | `"min_ticks"`: long | The world's game time is at least this many ticks. 24000 ticks = 1 in-game day. |
+| `dimension` | `"dimension"`: resource location | The track is in this dimension. Example: `"minecraft:overworld"` |
+| `difficulty` | `"min_level"`: int (0-3) | Server difficulty is at least this level. 0=Peaceful, 1=Easy, 2=Normal, 3=Hard. |
+| `moon_phase` | `"phase"`: int (0-7) | The current moon phase matches. 0=Full moon, 4=New moon. |
+| `weather` | `"condition"`: string | Current weather matches. Values: `"clear"`, `"rain"`, `"thunder"`. |
+
+#### Create / Railways Untold Triggers
+
+| Type | Fields | Description |
+|---|---|---|
+| `min_active_heads` | `"count"`: int | At least this many expansion heads are currently active. |
+| `train_count` | `"min_count"`: int | At least this many Create trains exist on the network. |
+| `distance_from_spawn` | `"min_distance"`: int | The expansion head is at least this many blocks (Manhattan distance) from the world spawn point. |
+
+### Trigger Examples
+
+**Event only after the player has mined diamonds:**
+```json
+"triggers": [
+  { "type": "advancement", "advancement": "minecraft:story/mine_diamond" }
+]
+```
+
+**Event only on Hard difficulty, at least 3 days into the world:**
+```json
+"triggers": [
+  { "type": "difficulty", "min_level": 3 },
+  { "type": "game_time", "min_ticks": 72000 }
+]
+```
+
+**Event only far from spawn, with at least 2 trains running:**
+```json
+"triggers": [
+  { "type": "distance_from_spawn", "min_distance": 5000 },
+  { "type": "train_count", "min_count": 2 }
+]
+```
+
+**Event only if the player is carrying a compass:**
+```json
+"triggers": [
+  { "type": "item_in_inventory", "item": "minecraft:compass" }
+]
+```
+
+### Graceful Failure
+
+- If a trigger references an advancement or item that doesn't exist, it logs a warning once and the trigger always fails (the event won't appear).
+- If no players are online, player-specific triggers fail (the event won't appear).
+- If the head manager is unavailable, `min_active_heads` passes by default.
 
 ## Weighted Selection
 
