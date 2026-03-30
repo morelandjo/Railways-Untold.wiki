@@ -51,7 +51,12 @@ my_train/
   "front_facing": "auto",
   "weight": 10,
   "biome_whitelist": [],
-  "biome_blacklist": []
+  "biome_blacklist": [],
+  "loot": {
+    "by_tag": {
+      "cargo": "my_train:trains/cargo_loot"
+    }
+  }
 }
 ```
 
@@ -64,6 +69,7 @@ my_train/
 | `weight` | integer | No | `10` | Relative weight for random selection. Higher weight = more likely to be chosen. A train with weight 20 is twice as likely as one with weight 10. |
 | `biome_whitelist` | string[] | No | `[]` | If non-empty, this train is only eligible in these biomes. Accepts biome IDs (e.g. `"minecraft:plains"`) or biome tags prefixed with `#` (e.g. `"#minecraft:is_forest"`). |
 | `biome_blacklist` | string[] | No | `[]` | This train is excluded from these biomes. Same format as whitelist. Blacklist is checked after whitelist. |
+| `loot` | object | No | *(none)* | Loot table configuration for containers in this train's schematic. See [Loot Tables](#loot-tables) below. |
 
 ### Front Facing Values
 
@@ -197,6 +203,31 @@ A special train that spawns rarely (1 in 11 chance alongside the default):
   "schematic": "my_trains:trains/golden_express",
   "front_facing": "auto",
   "weight": 1
+}
+```
+
+## Loot Tables
+
+You can assign loot tables to containers (chests, barrels, etc.) on train carriages. The loot system works identically to event loot tables — see the [Events documentation](Events.md#loot-tables) for full details on the `loot` configuration format, container tagging, and resolution order.
+
+Loot tables on trains are applied during assembly. The loot is deferred — items are generated when a player first opens the container on the train, using vanilla Minecraft's loot table mechanism.
+
+### Example: Cargo Train with Loot
+
+```json
+{
+  "schematic": "my_trains:trains/cargo_train",
+  "front_facing": "auto",
+  "weight": 10,
+  "loot": {
+    "by_type": {
+      "minecraft:chest": "my_trains:loot/cargo_chest"
+    },
+    "by_tag": {
+      "coal_supply": "my_trains:loot/coal",
+      "iron_supply": "my_trains:loot/iron_ingots"
+    }
+  }
 }
 ```
 
