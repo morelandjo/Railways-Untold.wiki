@@ -8,8 +8,9 @@ The mod loads event definitions from data packs at startup and on `/reload`. Dur
 
 1. Collects all loaded event definitions
 2. Filters by the **biome** at the current track position (whitelist/blacklist)
-3. Filters by **triggers** — optional prerequisites that must all be met (see [Triggers](#triggers))
-4. Selects one event using **weighted random** selection
+3. Filters by **appearance limits** — excludes events that have reached their `max_appearances`
+4. Filters by **triggers** — optional prerequisites that must all be met (see [Triggers](#triggers))
+5. Selects one event using **weighted random** selection
 5. Validates the terrain (ground level must be within 5 blocks of track height)
 6. Places the schematic, connecting it inline with the track
 
@@ -62,6 +63,7 @@ my_events/
   "weight": 10,
   "biome_whitelist": [],
   "biome_blacklist": [],
+  "max_appearances": 3,
   "triggers": [
     { "type": "advancement", "advancement": "minecraft:story/mine_diamond" },
     { "type": "difficulty", "min_level": 2 }
@@ -88,6 +90,7 @@ my_events/
 | `weight` | integer | No | `10` | Relative weight for random selection. Higher values mean the event is chosen more often compared to other events. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the event can **only** appear in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes are allowed. |
 | `biome_blacklist` | string array | No | `[]` | The event will **never** appear in these biomes. Applied after the whitelist. Same syntax as whitelist. |
+| `max_appearances` | integer | No | *(unlimited)* | Maximum number of times this event can be placed in a world. Once reached, the event is excluded from selection. Omit or set to `-1` for unlimited. |
 | `triggers` | array | No | `[]` | List of prerequisite conditions that must **all** be met for this event to be eligible. See [Triggers](#triggers) below. |
 | `loot` | object | No | *(none)* | Loot table configuration for containers in this event's schematic. See [Loot Tables](#loot-tables) below. |
 
