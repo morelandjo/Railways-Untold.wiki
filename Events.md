@@ -60,7 +60,18 @@ my_events/
   "schematic": "my_events:events/abandoned_minecart",
   "weight": 10,
   "biome_whitelist": [],
-  "biome_blacklist": []
+  "biome_blacklist": [],
+  "loot": {
+    "default": "my_events:events/common_loot",
+    "by_type": {
+      "minecraft:chest": "my_events:events/chest_loot",
+      "minecraft:barrel": "my_events:events/barrel_loot"
+    },
+    "by_tag": {
+      "rare_loot": "my_events:events/rare_loot",
+      "food_supply": "my_events:events/food"
+    }
+  }
 }
 ```
 
@@ -72,6 +83,7 @@ my_events/
 | `weight` | integer | No | `10` | Relative weight for random selection. Higher values mean the event is chosen more often compared to other events. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the event can **only** appear in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes are allowed. |
 | `biome_blacklist` | string array | No | `[]` | The event will **never** appear in these biomes. Applied after the whitelist. Same syntax as whitelist. |
+| `loot` | object | No | *(none)* | Loot table configuration for containers in this event's schematic. See [Loot Tables](#loot-tables) below. |
 
 ## Schematic Requirements
 
@@ -109,6 +121,12 @@ To create a start schematic:
 3. Rotate the Start block so the arrow points in the desired new head direction
 4. Build your structure around/between them
 5. Save as `.nbt`
+
+### Station Naming
+
+If your event schematic contains Create station blocks (track_station), any stations left with the default name ("My Station") will be automatically renamed using the mod's procedural naming system. Names are generated in the format "Adjective BiomeWord Station" (e.g., "Sunny Plains Station", "Mossy Forest Station") based on the biome at the station's position.
+
+If you intentionally name a station something specific in your schematic, that custom name will be preserved — only the default "My Station" name is replaced.
 
 ### Creating Event Schematics
 
@@ -178,6 +196,82 @@ Even after an event is selected, placement can still be rejected by these guards
 2. **Village proximity** — Must be at least 300 blocks from any targeted village center
 3. **Branch proximity** — Must be at least 50 blocks since the last branch placement
 4. **Ground level** — Terrain at the start, middle, and end of the event footprint must be within 5 blocks of track height
+
+## Loot Tables
+
+You can assign loot tables to containers (chests, barrels, etc.) in event schematics. When the event is placed, matching containers get a loot table assigned instead of keeping the items saved in the schematic. Loot is generated when a player first opens the container.
+
+The `loot` block is optional. If omitted, containers keep whatever items were saved in the schematic.
+
+### Loot Configuration
+
+The `loot` object supports three levels of specificity. When a container is placed, they are checked in this order:
+
+1. **`by_tag`** — Matches the container's **CustomName** (most specific)
+2. **`by_type`** — Matches the container's **block type** (e.g. `"minecraft:chest"`)
+3. **`default`** — Fallback loot table for any container
+
+If no rule matches, the container keeps its original schematic contents.
+
+```json
+"loot": {
+  "default": "my_events:loot/common",
+  "by_type": {
+    "minecraft:chest": "my_events:loot/chest_supplies",
+    "minecraft:barrel": "my_events:loot/barrel_food"
+  },
+  "by_tag": {
+    "rare_loot": "my_events:loot/rare_treasure",
+    "common_loot": "my_events:loot/basic_supplies"
+  }
+}
+```
+
+| Sub-field | Type | Description |
+|---|---|---|
+| `default` | string | Loot table resource location applied to any container that doesn't match `by_tag` or `by_type`. |
+| `by_type` | object | Map of block registry ID (e.g. `"minecraft:chest"`) to loot table resource location. |
+| `by_tag` | object | Map of container tag name to loot table resource location. See Container Tagging below. |
+
+### Container Tagging
+
+To assign different loot tables to individual containers within the same schematic, you can **tag** them using the container's custom name:
+
+1. In-game, rename the container on an **anvil** to the tag name (e.g. `rare_loot`)
+2. Save the schematic
+3. In the JSON definition, add the tag name to `by_tag`
+
+When the event is placed, the tag name is automatically stripped from the container so players see the default container name, not the tag.
+
+Containers with custom names that don't match any `by_tag` entry keep their name as-is (they are treated as intentional display names, not tags).
+
+### Loot Table Files
+
+Loot tables are standard vanilla Minecraft loot tables. You will want to understand them and do your own research to be sure you create proper valid loot tables or they will not work. Place them at:
+
+```
+data/<namespace>/loot_table/<path>.json
+```
+
+Reference them in the event definition using `"<namespace>:<path>"`. For example, `"my_events:events/rare_loot"` resolves to `data/my_events/loot_table/events/rare_loot.json`.
+
+### Example: Event with Mixed Loot
+
+```json
+{
+  "schematic": "my_events:events/supply_depot",
+  "weight": 15,
+  "loot": {
+    "default": "my_events:events/common_supplies",
+    "by_tag": {
+      "weapons": "my_events:events/weapon_cache",
+      "medical": "my_events:events/medical_supplies"
+    }
+  }
+}
+```
+
+In this example, any chest named `weapons` in the schematic gets the weapon cache loot table, any named `medical` gets medical supplies, and all other containers get common supplies.
 
 ## Reloading
 
