@@ -1,6 +1,10 @@
 # Events
 
-Railways Untold supports custom events — schematic structures that are placed randomly along generated tracks. Events are defined via data packs, allowing you to add your own structures, control how often they appear, and restrict them to specific biomes.
+Railways Untold supports custom events — structures that are placed randomly along generated tracks. Events are defined via data packs, allowing you to add your own structures, control how often they appear, and restrict them to specific biomes.
+
+Events support two placement modes:
+- **NBT events** (default) — Place a single `.nbt` schematic as-is, like `/place template`
+- **Jigsaw events** — Use Minecraft's jigsaw structure system for procedural assembly, like `/place structure`. The structure expands from a start piece using template pools, generating a different layout each time.
 
 ## How It Works
 
@@ -32,13 +36,20 @@ Place your event definition JSON files at:
 data/<namespace>/railwaysuntold/events/<name>.json
 ```
 
-Place the corresponding `.nbt` schematic files at:
+For **NBT events**, place the corresponding `.nbt` schematic files at:
 
 ```
 data/<namespace>/structure/<path>.nbt
 ```
 
-For example, in a data pack called `my_events`:
+For **jigsaw events**, define the structure and template pools using vanilla worldgen JSON:
+
+```
+data/<namespace>/worldgen/structure/<name>.json
+data/<namespace>/worldgen/template_pool/<name>.json
+```
+
+### NBT Event Data Pack Example
 
 ```
 my_events/
@@ -55,7 +66,35 @@ my_events/
           broken_bridge.nbt
 ```
 
+### Jigsaw Event Data Pack Example
+
+```
+my_events/
+  pack.mcmeta
+  data/
+    my_events/
+      railwaysuntold/
+        events/
+          lumber_camp.json
+      worldgen/
+        structure/
+          lumber_camp.json
+        template_pool/
+          lumber_camp/
+            center.json
+            houses.json
+            decorations.json
+      structure/
+        lumber_camp/
+          center.nbt
+          house_small.nbt
+          house_large.nbt
+          well.nbt
+```
+
 ## JSON Format
+
+### NBT Event (default)
 
 ```json
 {
@@ -82,11 +121,28 @@ my_events/
 }
 ```
 
+### Jigsaw Event
+
+```json
+{
+  "type": "jigsaw",
+  "structure": "my_events:lumber_camp",
+  "weight": 10,
+  "biome_whitelist": ["#minecraft:is_forest"],
+  "biome_blacklist": [],
+  "max_appearances": 3,
+  "estimated_footprint": 48
+}
+```
+
 ### Field Reference
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `schematic` | string | **Yes** | — | Resource location of the `.nbt` schematic. Resolves to `data/<namespace>/structure/<path>.nbt`. For example, `"my_events:events/abandoned_minecart"` loads `data/my_events/structure/events/abandoned_minecart.nbt`. |
+| `type` | string | No | `"nbt"` | Event type: `"nbt"` for single schematic placement, `"jigsaw"` for procedural jigsaw structure assembly. |
+| `schematic` | string | NBT only | — | Resource location of the `.nbt` schematic. Resolves to `data/<namespace>/structure/<path>.nbt`. For example, `"my_events:events/abandoned_minecart"` loads `data/my_events/structure/events/abandoned_minecart.nbt`. |
+| `structure` | string | Jigsaw only | — | Resource location of a registered worldgen structure. Must point to a valid `data/<namespace>/worldgen/structure/<name>.json` definition (typically a `minecraft:jigsaw` type structure). |
+| `estimated_footprint` | integer | No | `48` | Jigsaw only. Estimated length in blocks used for terrain ground-level checks before placement. Since jigsaw structures vary in size per generation, this is an approximation. |
 | `weight` | integer | No | `10` | Relative weight for random selection. Higher values mean the event is chosen more often compared to other events. |
 | `biome_whitelist` | string array | No | `[]` | If non-empty, the event can **only** appear in these biomes. Supports biome IDs (`"minecraft:plains"`) and biome tags (`"#minecraft:is_forest"`). An empty array means all biomes are allowed. |
 | `biome_blacklist` | string array | No | `[]` | The event will **never** appear in these biomes. Applied after the whitelist. Same syntax as whitelist. |
@@ -96,13 +152,70 @@ my_events/
 
 ## Schematic Requirements
 
-Event schematics must meet these validation requirements:
+### NBT Events
+
+NBT event schematics must meet these validation requirements:
 
 - **Edge-to-edge track**, **dead-end track**, or **start track**: The schematic must contain Create track blocks on two opposite edges (entry and exit), OR track blocks on one edge and a Dead End or Start marker block on the opposite edge
 - **Flat track**: All track, dead end, and start blocks must be at the same Y level within the schematic
 - **Straight alignment**: Track must run in a straight line from one edge to the opposite edge
 
 The mod automatically detects the track direction (North/South or East/West) and rotates the schematic to align with the current track expansion direction.
+
+### Jigsaw Events
+
+Jigsaw events use Minecraft's structure generation system. The structure is defined using standard vanilla `worldgen/structure` and `worldgen/template_pool` JSON files. When placed, the jigsaw assembler procedurally selects and connects pieces from template pools, producing a different layout each time.
+
+Requirements for jigsaw event structures:
+
+- **Track on the bounding box edges**: The assembled structure must have Create track blocks (or Dead End / Start marker blocks) on the outer edges of its total bounding box. Typically, the **start piece** of the jigsaw structure contains the track blocks, and other pieces expand outward from it.
+- **Non-square start piece**: The start piece should be rectangular (not square) so the mod can determine which axis the track runs along. The track axis is inferred from the longer dimension of the start piece's bounding box.
+- **Standard worldgen structure**: The `structure` field must reference a valid structure registered via `data/<namespace>/worldgen/structure/<name>.json`. This is typically a `minecraft:jigsaw` type structure with `start_pool`, `size` (depth), and other standard jigsaw fields.
+
+#### Rotation Handling
+
+Jigsaw structures randomly rotate their start piece during generation. The mod handles this by generating the structure up to 4 times with different seeds until it finds a rotation where the track axis matches the current expansion direction. If no matching rotation is found after 4 attempts, the event is skipped and track generation continues normally.
+
+To maximize placement success, design your start piece so it works well in multiple orientations. Rectangular start pieces with the track on the long axis will match 2 out of 4 possible rotations (50% match rate per attempt, ~94% chance of matching within 4 attempts).
+
+#### Example Worldgen Structure JSON
+
+`data/my_events/worldgen/structure/lumber_camp.json`
+```json
+{
+  "type": "minecraft:jigsaw",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "start_pool": "my_events:lumber_camp/center",
+  "size": 3,
+  "max_distance_from_center": 80,
+  "terrain_adaptation": "beard_thin",
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "use_expansion_hack": false
+}
+```
+
+`data/my_events/worldgen/template_pool/lumber_camp/center.json`
+```json
+{
+  "name": "my_events:lumber_camp/center",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "my_events:lumber_camp/center",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    }
+  ]
+}
+```
 
 ### Dead-End Events
 
@@ -183,6 +296,24 @@ Weight controls relative frequency. With these two events, the common one appear
 ```json
 { "schematic": "my_events:events/collapsed_tunnel", "weight": 10 }
 ```
+
+### Jigsaw Lumber Camp
+
+A procedurally-generated lumber camp that uses jigsaw assembly to create a different layout each time. Only appears in forest biomes:
+
+`data/my_events/railwaysuntold/events/lumber_camp.json`
+```json
+{
+  "type": "jigsaw",
+  "structure": "my_events:lumber_camp",
+  "weight": 10,
+  "biome_whitelist": ["#minecraft:is_forest"],
+  "max_appearances": 5,
+  "estimated_footprint": 64
+}
+```
+
+This requires a corresponding `data/my_events/worldgen/structure/lumber_camp.json` and template pool definitions. The start piece template (`.nbt`) must contain Create track blocks on its edges.
 
 ### Progression-Gated Bandit Camp
 
